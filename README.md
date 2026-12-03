@@ -45,9 +45,15 @@ cd import_export_csv
 CREATE TABLE IF NOT EXISTS file_csv (
     id SERIAL PRIMARY KEY,
     nama_file VARCHAR(255) NOT NULL,
+    jenis_kasus VARCHAR(50) NOT NULL DEFAULT '',
+    headers JSONB NOT NULL DEFAULT '[]'::jsonb,
     total_baris INT NOT NULL DEFAULT 0,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
+
+-- Jika tabel file_csv sudah terlanjur dibuat sebelumnya, pastikan kolom tambahan tersedia
+ALTER TABLE file_csv ADD COLUMN IF NOT EXISTS jenis_kasus VARCHAR(50) NOT NULL DEFAULT '';
+ALTER TABLE file_csv ADD COLUMN IF NOT EXISTS headers JSONB NOT NULL DEFAULT '[]'::jsonb;
 
 -- 2. Tabel Detail untuk Menyimpan Baris Data Hasil Cleaning
 CREATE TABLE IF NOT EXISTS data_csv (
@@ -157,9 +163,11 @@ CREATE INDEX IF NOT EXISTS idx_data_csv_file_id ON data_csv(file_id);
     - `GET /api/csv/files/:id` (opsional preview)
     - `GET /api/csv/files/:id/export`
   - Saat testing concurrency goroutine, jalankan dengan `go run -race main.go` / `go test -race ./...`.
+  - Simpan jenis dataset di kolom `file_csv.jenis_kasus` dan urutan kolom CSV (beserta kolom turunan) di `file_csv.headers` agar urutan kolom saat Preview & Export CSV tetap konsisten.
 - **Tim Frontend (`frontend_import_csv/`):**
   - Gunakan instance `apiClient` di `src/services/api.js` untuk memanggil endpoint `/csv/...`.
   - Buat komponen UI (upload/dropzone `.csv`, tabel riwayat file, dan trigger download CSV `responseType: 'blob'`).
+  - Untuk request Export CSV di `src/services/api.js`, gunakan `responseType: 'blob'` dan `headers: { Accept: 'text/csv' }` (error JSON berbentuk `Blob` sudah ditangani oleh interceptor).
 
 ---
 
