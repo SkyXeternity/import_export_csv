@@ -41,9 +41,14 @@ func EnsureSchema(ctx context.Context, pool *pgxpool.Pool) error {
 CREATE TABLE IF NOT EXISTS file_csv (
     id SERIAL PRIMARY KEY,
     nama_file VARCHAR(255) NOT NULL,
+    jenis_kasus VARCHAR(50) NOT NULL DEFAULT '',
+    headers JSONB NOT NULL DEFAULT '[]'::jsonb,
     total_baris INT NOT NULL DEFAULT 0,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
+
+ALTER TABLE file_csv ADD COLUMN IF NOT EXISTS jenis_kasus VARCHAR(50) NOT NULL DEFAULT '';
+ALTER TABLE file_csv ADD COLUMN IF NOT EXISTS headers JSONB NOT NULL DEFAULT '[]'::jsonb;
 
 CREATE TABLE IF NOT EXISTS data_csv (
     id SERIAL PRIMARY KEY,

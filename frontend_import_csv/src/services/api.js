@@ -6,20 +6,28 @@ import axios from 'axios'
  */
 const apiClient = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api',
-  timeout: 30000,
-  headers: {
-    Accept: 'application/json',
-  },
+  timeout: 60000,
 })
 
-// Interceptor untuk menstandarkan penanganan error request/response dari Backend Go
+// Interceptor untuk menstandarkan penanganan error (termasuk respons error berbentuk Blob)
 apiClient.interceptors.response.use(
   (response) => response,
-  (error) => {
+  async (error) => {
     let message = 'Terjadi kesalahan saat menghubungi server backend.'
 
     if (error.response) {
-      const data = error.response.data
+      let data = error.response.data
+
+      // Jika request memakai responseType: 'blob' tetapi backend mengembalikan JSON error
+      if (typeof Blob !== 'undefined' && data instanceof Blob) {
+        try {
+          const text = await data.text()
+          data = JSON.parse(text)
+        } catch {
+          data = null
+        }
+      }
+
       if (data && typeof data === 'object' && data.error) {
         message = data.error
       } else if (data && typeof data === 'object' && data.message) {

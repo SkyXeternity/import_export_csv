@@ -28,6 +28,7 @@ func main() {
 	healthHandler := handler.NewHealthHandler(pool)
 
 	router := gin.Default()
+	router.MaxMultipartMemory = 32 << 20 // 32 MB batas memori multipart upload CSV
 	router.Use(middleware.CORS(cfg.CORSAllowedOrigin))
 
 	api := router.Group("/api")

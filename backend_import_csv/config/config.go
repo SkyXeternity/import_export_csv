@@ -1,7 +1,8 @@
 package config
 
 import (
-	"fmt"
+	"net"
+	"net/url"
 	"os"
 	"runtime"
 	"strconv"
@@ -45,17 +46,19 @@ func Load() *Config {
 	}
 }
 
-// DatabaseURL membentuk connection string PostgreSQL untuk pgxpool.
+// DatabaseURL membentuk connection string PostgreSQL untuk pgxpool dengan encoding kredensial yang aman.
 func (c *Config) DatabaseURL() string {
-	return fmt.Sprintf(
-		"postgres://%s:%s@%s:%s/%s?sslmode=%s",
-		c.DBUser,
-		c.DBPassword,
-		c.DBHost,
-		c.DBPort,
-		c.DBName,
-		c.DBSSLMode,
-	)
+	query := url.Values{}
+	query.Set("sslmode", c.DBSSLMode)
+
+	u := &url.URL{
+		Scheme:   "postgres",
+		User:     url.UserPassword(c.DBUser, c.DBPassword),
+		Host:     net.JoinHostPort(c.DBHost, c.DBPort),
+		Path:     "/" + c.DBName,
+		RawQuery: query.Encode(),
+	}
+	return u.String()
 }
 
 func getEnv(key, fallback string) string {
