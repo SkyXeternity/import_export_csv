@@ -1,69 +1,81 @@
 <script setup>
-import { onMounted, ref } from 'vue'
-import { checkHealth } from './services/api'
+import { computed } from 'vue'
+import NavbarHeader from './components/NavbarHeader.vue'
+import SummaryStats from './components/SummaryStats.vue'
+import CsvDropzone from './components/CsvDropzone.vue'
+import ExportPanel from './components/ExportPanel.vue'
+import HistoryTable from './components/HistoryTable.vue'
+import PreviewModal from './components/PreviewModal.vue'
+import DeleteConfirmModal from './components/DeleteConfirmModal.vue'
+import ToastNotification from './components/ToastNotification.vue'
+import { useCsvStore } from './composables/useCsvStore'
 
-const apiBaseUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api'
-const status = ref('loading')
-const result = ref(null)
-const errorMessage = ref('')
+const store = useCsvStore()
+const {
+  files,
+  selectedId,
+  selectedFile,
+  filterStatus,
+  searchQuery,
+  filteredFiles,
+  previewFile,
+  previewSearch,
+  pendingDeleteFile,
+  isImporting,
+  exportSettings,
+  stats,
+} = store
 
-async function testConnection() {
-  status.value = 'loading'
-  errorMessage.value = ''
-  result.value = null
-
-  try {
-    result.value = await checkHealth()
-    status.value = 'ok'
-  } catch (err) {
-    errorMessage.value = err.message
-    status.value = 'error'
-  }
-}
-
-onMounted(() => {
-  testConnection()
-})
+const exportedCount = computed(() => files.value.filter((f) => f.status === 'exported').length)
 </script>
 
 <template>
-  <main class="container">
-    <section class="card">
-      <h1 style="margin-top: 0; font-size: 1.5rem">Status Konektivitas &amp; Konfigurasi</h1>
-      <p style="color: #475569; margin-bottom: 1.25rem">
-        Halaman ini digunakan untuk memverifikasi koneksi antara
-        <strong>Frontend (Vue + Vite + Axios)</strong>, <strong>Backend (Golang)</strong>, dan
-        <strong>Database (PostgreSQL)</strong>.
-      </p>
+  <NavbarHeader
+    :can-download="!!selectedFile"
+    @template="store.downloadTemplate"
+    @download="store.downloadFile()"
+  />
 
-      <div style="margin-bottom: 1rem">
-        <span
-          class="badge"
-          :class="{
-            'badge-ok': status === 'ok',
-            'badge-error': status === 'error',
-            'badge-loading': status === 'loading',
-          }"
-        >
-          <template v-if="status === 'loading'">Mengecek koneksi ke Backend Go...</template>
-          <template v-else-if="status === 'ok'">Terhubung (FE ↔ BE ↔ PostgreSQL)</template>
-          <template v-else>Koneksi Gagal</template>
-        </span>
-      </div>
+  <main class="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
+    <h1 class="sr-only">CSVFlow: impor dan ekspor file CSV</h1>
 
-      <div style="font-size: 0.92rem; color: #334155; margin-bottom: 1rem">
-        <div><strong>Axios Base URL:</strong> <code>{{ apiBaseUrl }}</code></div>
-        <div v-if="result" style="margin-top: 0.35rem">
-          <strong>Response Backend:</strong> <code>{{ JSON.stringify(result) }}</code>
-        </div>
-        <div v-if="errorMessage" style="margin-top: 0.5rem; color: #b91c1c">
-          <strong>Detail Error:</strong> {{ errorMessage }}
-        </div>
-      </div>
+    <SummaryStats :stats="stats" :exported-count="exportedCount" />
 
-      <button class="btn btn-primary" :disabled="status === 'loading'" @click="testConnection">
-        {{ status === 'loading' ? 'Mengecek...' : 'Uji Koneksi Ulang' }}
-      </button>
-    </section>
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+      <CsvDropzone
+        class="lg:col-span-7"
+        :busy="isImporting"
+        @files="store.importFiles"
+        @sample="store.loadSample"
+      />
+      <ExportPanel
+        class="lg:col-span-5"
+        :file="selectedFile"
+        :settings="exportSettings"
+        @preview="store.openPreview()"
+        @download="store.downloadFile()"
+      />
+    </div>
+
+    <HistoryTable
+      v-model:search="searchQuery"
+      v-model:status="filterStatus"
+      :files="filteredFiles"
+      :total-count="files.length"
+      :selected-id="selectedId"
+      @select="store.selectFile"
+      @preview="store.openPreview"
+      @download="store.downloadFile"
+      @delete="store.requestDelete"
+    />
   </main>
+
+  <PreviewModal
+    v-model:search="previewSearch"
+    :file="previewFile"
+    @close="store.closePreview"
+    @download="store.downloadFile"
+  />
+  <DeleteConfirmModal :file="pendingDeleteFile" @cancel="store.cancelDelete" @confirm="store.confirmDelete" />
+  <ToastNotification />
 </template>

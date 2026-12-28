@@ -1,10 +1,11 @@
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
+import tailwindcss from '@tailwindcss/vite'
 
-// Konfigurasi Vite untuk development server Vue di port 5173
-// dan proxy opsional '/api' ke server Golang di port 8080.
+// Vite dev server di port 5173 + proxy opsional '/api' ke backend Go (port 8080)
+// untuk dipakai saat integrasi backend nanti.
 export default defineConfig({
-  plugins: [vue()],
+  plugins: [vue(), tailwindcss()],
   server: {
     port: 5173,
     proxy: {
